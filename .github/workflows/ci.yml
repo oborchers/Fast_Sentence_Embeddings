@@ -256,7 +256,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: true
       - run: uv sync "$UV_SYNC_FLAGS" --group lint
@@ -300,7 +300,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ needs.changes.outputs.source_ref }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: ${{ needs.changes.outputs.targeted != 'true' }}
       - name: Set up Python ${{ matrix.python-version }}
@@ -375,7 +375,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ needs.changes.outputs.source_ref }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: ${{ needs.changes.outputs.targeted != 'true' }}
       - name: Build the diagnostic variant from clean sources
@@ -437,7 +437,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ needs.changes.outputs.source_ref }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - name: Select the Linux compiler
         if: matrix.compiler != 'msvc'
         run: echo "CC=${{ matrix.compiler }}" >> "$GITHUB_ENV"
@@ -548,7 +548,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ needs.changes.outputs.source_ref }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: ${{ needs.changes.outputs.targeted != 'true' }}
       - name: Set up Python ${{ matrix.python-version }}
@@ -571,7 +571,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - run: uv sync --locked --group test
       - name: Download coverage artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
@@ -592,7 +592,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           enable-cache: true
       - run: uv build --sdist
@@ -672,7 +672,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ needs.changes.outputs.source_ref }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           # Preserve setup-uv's auto policy outside the targeted PR checkout.
           enable-cache: ${{ needs.changes.outputs.targeted == 'true' && 'false' || 'auto' }}

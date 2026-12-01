@@ -59,7 +59,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - run: uv venv --python ${{ matrix.python }} .venv
       # The minimum job tests the released core the adapters require (fse 2.1.0 from
       # PyPI). The latest job tests the fse checkout, so core changes reach every adapter.
@@ -107,7 +107,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       - run: uv venv --python 3.13 .compat
       - name: Install published adapter and the current core
         run: uv pip install --python .compat/bin/python . '${{ matrix.package }}==0.1.0'
