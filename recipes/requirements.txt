@@ -21,7 +21,7 @@ chromadb==1.5.9
 lancedb==0.41.0
 qdrant-client==1.20.0
 polars==2.1.0
-pyarrow==26.0.0
+pyarrow==26.0.1
 matplotlib==3.11.2
 model2vec[train]==0.10.0
 semhash==0.5.0
