@@ -1,6 +1,9 @@
 # Changelog fragments
 
-Add one `DR-<nnn>.<type>.md` file for each user-visible change. Use your ticket ID.
+Add one `<issue>.<type>.md` file for each user-visible change. Use the bare GitHub
+issue number (for example, `465` for issue #465). Existing `DR-<nnn>`
+fragments remain readable until the next release consumes them, but cannot
+satisfy the requirement for a new fragment.
 Write English text that explains the resulting behavior. Do not edit CHANGELOG.md.
 If you mention a ticket in the text, include its title. Do not start with a bullet.
 Multiple paragraphs and code blocks are allowed. Indent continuation paragraphs normally;

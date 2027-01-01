@@ -1,5 +1,6 @@
 """Exercise the committed-PR boundary and the real towncrier release format."""
 
+import errno
 import runpy
 import shutil
 import subprocess
@@ -27,7 +28,7 @@ filename = "CHANGELOG.md"
 template = "changelog.d/template.md"
 start_string = "## [Unreleased]\\n"
 title_format = "## [{version}] - {project_date}"
-issue_pattern = "DR-[0-9]+"
+issue_pattern = "(?:[0-9]+|DR-[0-9]+)"
 ignore = []
 
 [[tool.towncrier.type]]
@@ -70,7 +71,8 @@ def repository(tmp_path):
             "pyproject.toml": CONFIG,
             "tools/ci_sde_selection.py": (ROOT / "tools/ci_sde_selection.py").read_text(),
             "src/example.py": "old = True\n",
-            "changelog.d/DR-1.fixed.md": "Existing entry.\n",
+            "changelog.d/DR-1.fixed.md": "Existing legacy entry.\n",
+            "changelog.d/1.fixed.md": "Existing entry.\n",
             "changelog.d/template.md": (ROOT / "changelog.d/template.md").read_text(),
             "CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n- Legacy.\n\n## [1.0.0]\n\n- Old.\n",
         }
@@ -101,23 +103,45 @@ def test_selected_changes_need_new_fragment(repository, files):
         check(root, base)
 
 
-@pytest.mark.parametrize("fragment", [None, "", " \n", "edited"])
+@pytest.mark.parametrize("fragment", [None, "", " \n", "edited", "edited-legacy"])
 def test_old_or_empty_fragment_does_not_satisfy_gate(repository, fragment):
     root, base, commit = repository
     files = {"src/example.py": "new = True\n"}
     if fragment == "edited":
-        files["changelog.d/DR-1.fixed.md"] = "Edited old fragment.\n"
+        files["changelog.d/1.fixed.md"] = "Edited old fragment.\n"
+    elif fragment == "edited-legacy":
+        files["changelog.d/DR-1.fixed.md"] = "Edited legacy fragment.\n"
     elif fragment is not None:
-        files["changelog.d/DR-2.fixed.md"] = fragment
+        files["changelog.d/2.fixed.md"] = fragment
     commit(files)
     with pytest.raises(ValueError, match="new nonempty"):
         check(root, base)
 
 
-@pytest.mark.parametrize("kind", ["unknown", "fixed"])
-def test_fragment_must_use_ticket_filename(repository, kind):
+@pytest.mark.parametrize(
+    "filename", ["DR-2.fixed.md", "123.unknown.md", "not-an-issue.fixed.md", "#123.fixed.md"]
+)
+def test_new_fragment_must_use_github_issue_number(repository, filename):
     root, base, commit = repository
-    commit({"src/example.py": "new = True\n", f"changelog.d/123.{kind}.md": "Entry.\n"})
+    commit({"src/example.py": "new = True\n", f"changelog.d/{filename}": "Entry.\n"})
+    with pytest.raises(ValueError, match="new nonempty"):
+        check(root, base)
+
+
+def test_symlink_fragment_does_not_satisfy_gate(repository):
+    root, base, commit = repository
+    commit({"src/example.py": "new = True\n", "entry.txt": "Entry.\n"})
+    fragment = root / "changelog.d/2.fixed.md"
+    try:
+        fragment.symlink_to(root / "entry.txt")
+    except OSError as error:
+        if (
+            error.errno in {errno.EACCES, errno.EPERM, errno.ENOSYS}
+            or getattr(error, "winerror", None) == 1314
+        ):
+            pytest.skip("symlink creation is unavailable or not permitted")
+        raise
+    commit({})
     with pytest.raises(ValueError, match="new nonempty"):
         check(root, base)
 
@@ -148,7 +172,7 @@ def test_new_fragment_runs_real_towncrier(repository, path):
     )
     root, base, commit = repository
     text = CONFIG.replace(">=3.11", ">=3.12") if path == "pyproject.toml" else "# Change\n"
-    commit({path: text, "changelog.d/DR-2.fixed.md": "Correct the example.\n"})
+    commit({path: text, "changelog.d/2.fixed.md": "Correct the example.\n"})
     check(root, base)
 
 
@@ -185,9 +209,8 @@ def test_draft_and_release_build_preserve_legacy_and_published_text(repository):
     commit(
         {
             "pyproject.toml": actual,
-            "changelog.d/DR-1.fixed.md": None,
-            "changelog.d/DR-2.added.md": "Add a harmless example.\n\nSecond paragraph.\n\n```python\nprint(1)\n```\n",
-            "changelog.d/DR-3.fixed.md": "Correct an example.\n",
+            "changelog.d/2.added.md": "Add a harmless example.\n\nSecond paragraph.\n\n```python\nprint(1)\n```\n",
+            "changelog.d/3.fixed.md": "Correct an example.\n",
         }
     )
     args = [
@@ -204,10 +227,13 @@ def test_draft_and_release_build_preserve_legacy_and_published_text(repository):
     assert draft.startswith("## [2.1.0] - 2026-11-10\n\n### Added\n")
     assert "### Added\n\n- Add a harmless example.\n\n  Second paragraph." in draft
     assert "  ```python\n  print(1)\n  ```" in draft
-    assert "### Fixed\n\n- Correct an example." in draft
+    fixed = draft.split("### Fixed\n\n", 1)[1]
+    assert "- Correct an example." in fixed
+    assert "- Existing entry." in fixed
+    assert "- Existing legacy entry." in fixed
     assert draft.count("## [2.1.0]") == 1
     assert changelog.read_bytes() == original
-    assert (root / "changelog.d/DR-2.added.md").exists()
+    assert (root / "changelog.d/2.added.md").exists()
     subprocess.run([*args, "--yes"], cwd=root, check=True)
     result = changelog.read_bytes()
     # Towncrier reads universal newlines and writes with newline="". With an LF
@@ -221,8 +247,11 @@ def test_draft_and_release_build_preserve_legacy_and_published_text(repository):
     notes = root / "release-notes.md"
     assert NOTES["prepare"]("v2.1.0", changelog, notes) == ("2.1.0", False)
     assert "- Add a harmless example." in notes.read_text()
+    assert "- Existing entry." in notes.read_text()
+    assert "- Existing legacy entry." in notes.read_text()
     assert "- Legacy." in notes.read_text()
     assert not list((root / config["directory"]).glob("DR-*.md"))
+    assert not list((root / config["directory"]).glob("[0-9]*.md"))
     # The production checkout and its real fragments are never changed by this probe.
     assert config["title_format"] == "## [{version}] - {project_date}"
 
@@ -235,7 +264,7 @@ def test_towncrier_errors_are_not_hidden_by_valid_fragment(repository):
     commit(
         {
             "src/example.py": "# Change\n",
-            "changelog.d/DR-2.fixed.md": "Valid new entry.\n",
+            "changelog.d/2.fixed.md": "Valid new entry.\n",
             "changelog.d/unknown.txt": "Invalid entry.\n",
         }
     )
