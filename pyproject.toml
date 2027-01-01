@@ -541,7 +541,8 @@ filename = "CHANGELOG.md"
 template = "changelog.d/template.md"
 start_string = "## [Unreleased]\n"
 title_format = "## [{version}] - {project_date}"
-issue_pattern = "DR-[0-9]+"
+# Keep the pending legacy fragments readable until a release consumes them.
+issue_pattern = "(?:[0-9]+|DR-[0-9]+)"
 ignore = []
 wrap = false
 

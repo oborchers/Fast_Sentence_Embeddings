@@ -52,13 +52,14 @@ def require_new_fragment(root, base):
     types = {entry["directory"] for entry in config["type"]}
     for name in changed_paths(root, base, added=True):
         path = Path(name)
-        match = re.fullmatch(r"DR-[0-9]+\.([a-z]+)\.md", path.name)
+        match = re.fullmatch(r"[0-9]+\.([a-z]+)\.md", path.name)
         if path.parent == Path(config["directory"]) and match and match[1] in types:
             fragment = root / path
             if not fragment.is_symlink() and fragment.is_file() and fragment.read_text().strip():
                 return
     raise ValueError(
-        "library/package changes require a new nonempty changelog.d/DR-<nnn>.<type>.md"
+        "library/package changes require a new nonempty changelog.d/<issue>.<type>.md"
+        " (use the GitHub issue number)"
     )
 
 
